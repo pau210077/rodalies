@@ -1,0 +1,35 @@
+# Enciende las tres cajas a la vez: docker compose up --build
+services:
+  # Copia de pruebas del almacén de Azure, en mi PC
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.35.0
+    command: azurite --location /data --blobHost 0.0.0.0 --tableHost 0.0.0.0 --skipApiVersionCheck
+    environment:
+      AZURITE_ACCOUNTS: "rodalies:${CLAVE_AZURITE:?Falta el archivo .env con la clave}"
+    volumes:
+      - datos:/data  # los datos siguen aquí aunque apague las cajas
+
+  recolector:
+    build:
+      context: .
+      dockerfile: Dockerfile.recolector
+    # En mi PC lo repito cada 5 minutos. En Azure lo hará el job
+    command: sh -c "while true; do python -u recolector.py; sleep 300; done"
+    init: true
+    environment: &conexion
+      CONEXION_TABLA: "DefaultEndpointsProtocol=http;AccountName=rodalies;AccountKey=${CLAVE_AZURITE};BlobEndpoint=http://azurite:10000/rodalies;TableEndpoint=http://azurite:10002/rodalies;"
+    depends_on:
+      - azurite
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    environment: *conexion  # la misma conexión que el recolector
+    ports:
+      - "8000:8000"
+    depends_on:
+      - azurite
+
+volumes:
+  datos:

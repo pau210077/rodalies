@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>¿Cómo va Rodalies?</title>
+  <style>
+    /* Cada línea lleva su color de Rodalies */
+    .R1 { background: #7dbcec; }
+    .R2 { background: #35b24a; }
+    .R4 { background: #f7a30d; }
+
+    * { box-sizing: border-box; margin: 0; }
+    body { font: 1rem/1.4 "Helvetica Neue", Arial, sans-serif; color: #000; background: #fff; }
+    header, section, footer { padding: 1.5rem max(1.25rem, calc(50vw - 20rem)); }
+    header p { font-size: 1.25rem; margin-top: .5rem; }
+    h1 { font-size: 2.25rem; line-height: 1.1; letter-spacing: -.02em; }
+    a { color: inherit; }
+
+    .ahora { display: flex; justify-content: space-between; align-items: baseline; }
+    h2 { font-size: 3.5rem; line-height: 1; letter-spacing: -.04em; }
+    .minutos { font-size: 1.25rem; }
+    .minutos strong { font-size: 3.5rem; line-height: 1; letter-spacing: -.04em; }
+
+    /* La vía: el tren se aleja de la marca según los minutos de retraso */
+    .via { position: relative; height: 1.25rem; margin: 1rem 1.75rem .5rem 0; }
+    .via::before { content: ""; position: absolute; left: 0; right: -1.75rem; top: 50%; border-top: 3px solid; }
+    .via::after { content: ""; position: absolute; left: 0; height: 100%; border-left: 3px solid; }
+    .tren { position: absolute; width: 1.75rem; height: 100%; background: #000; border-radius: .2rem .6rem .6rem .2rem; }
+
+    /* El historial: una barra por hora */
+    .barras { display: flex; align-items: flex-end; gap: 2px; height: 4rem; margin-top: 1.5rem; border-bottom: 2px solid; }
+    .barras i { flex: 1; background: #000; }
+    .horas { display: flex; justify-content: space-between; font-size: .875rem; margin-top: .25rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>¿Cómo va Rodalies?</h1>
+    {% if error %}
+      <p>Ahora mismo no se pueden leer los datos. Prueba en un par de minutos.</p>
+    {% elif not lineas %}
+      <p>Todavía no hay datos. La primera lectura tarda un par de minutos: recarga la página.</p>
+    {% else %}
+      {% if peor and peor.media_hoy >= 0.5 %}
+        <p>Hoy la que peor va es la {{ peor.nombre }}, con {{ peor.media_hoy | round | int }}&nbsp;min de retraso medio.</p>
+      {% elif peor %}
+        <p>Hoy las tres líneas van en hora.</p>
+      {% endif %}
+      <p>Actualizado {% if es_de_hoy %}a las{% else %}el {{ actualizado.strftime("%d/%m") }} a las{% endif %} {{ actualizado.strftime("%H:%M") }}</p>
+    {% endif %}
+  </header>
+
+  {% for linea in lineas %}
+  {% set minutos = linea.ultimo.media | round | int %}
+  <section class="{{ linea.nombre }}">
+    <div class="ahora">
+      <h2>{{ linea.nombre }}</h2>
+      {% if linea.ultimo.trenes %}
+        <p class="minutos"><strong>{{ minutos }}</strong> min</p>
+      {% else %}
+        <p class="minutos">Sin trenes ahora</p>
+      {% endif %}
+    </div>
+    {% if linea.ultimo.trenes %}
+      {# La vía entera son 30 minutos #}
+      <div class="via" aria-hidden="true"><div class="tren" style="left: {{ [[minutos, 0] | max, 30] | min / 30 * 100 }}%"></div></div>
+      <p>Retraso medio de {{ linea.ultimo.trenes }} trenes. El que más, {{ linea.ultimo.maximo }}&nbsp;min.</p>
+    {% endif %}
+    <div class="barras" role="img" aria-label="Retraso medio por hora en las últimas 24 horas">
+      {% for h in linea.horas %}
+        {# La barra llega arriba del todo con 15 minutos #}
+        <i style="height: {{ [[h.media or 0, 0] | max, 15] | min / 15 * 100 }}%" title="{{ h.hora }} h: {{ 'sin datos' if h.media is none else (h.media | round | int) ~ ' min' }}"></i>
+      {% endfor %}
+    </div>
+    <p class="horas"><span>{{ linea.horas[0].hora }} h</span><span>Retraso por hora, últimas 24 horas</span><span>{{ linea.horas[-1].hora }} h</span></p>
+  </section>
+  {% endfor %}
+
+  <footer>
+    <p>Fuente de los datos: <a href="https://data.renfe.com">Renfe Data</a>, con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>. Los retrasos los calcula esta web y no son oficiales.</p>
+  </footer>
+</body>
+</html>

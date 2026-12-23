@@ -1,0 +1,12 @@
+# Claves
+.env
+*.tfstate*
+.terraform/
+*.tfvars
+
+# El horario de Renfe pesa demasiado para GitHub
+horario/
+horario.zip
+
+# Archivos que Python crea solo
+__pycache__/

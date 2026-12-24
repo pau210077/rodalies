@@ -33,7 +33,7 @@ jobs:
     needs: pruebas
     runs-on: ubuntu-latest
     permissions:
-      contents: read # leer mi código
+      contents: read
       packages: write # subir las cajas a ghcr.io
       id-token: write # pedir el permiso temporal para entrar en Azure (OIDC)
     steps:

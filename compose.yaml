@@ -13,7 +13,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.recolector
-    # En mi PC lo repito cada 5 minutos. En Azure lo hará el job
+    # En mi PC lo repito cada 5 minutos. En Azure lo hace el job
     command: sh -c "while true; do python -u recolector.py; sleep 300; done"
     init: true
     environment: &conexion

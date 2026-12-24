@@ -27,7 +27,6 @@ def media(lecturas):
 
 
 def leer_linea(linea, ultimo, ahora):
-    # Lecturas de las últimas 24 horas de una línea
     desde = (ahora - timedelta(hours=23)).replace(minute=0)
     desde_utc = desde.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M")
     lecturas = list(

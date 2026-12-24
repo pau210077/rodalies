@@ -1,8 +1,5 @@
-# Lo que quiero tener en Azure. Terraform lee este archivo y lo crea.
-
 terraform {
   required_providers {
-    # El traductor entre Terraform y Azure
     azurerm = {
       source  = "hashicorp/azurerm"
       version = "~> 5.16"
@@ -43,7 +40,6 @@ variable "lecturas_seguidas" {
   default = 3
 }
 
-# Datos que uso más de una vez
 locals {
   region = "spaincentral" # centro de datos en Madrid
 
@@ -51,13 +47,11 @@ locals {
   conexion = azurerm_storage_account.almacen.primary_connection_string
 }
 
-# 1. La carpeta donde va todo
 resource "azurerm_resource_group" "rodalies" {
   name     = "rodalies-terraform"
   location = local.region
 }
 
-# 2. El almacén, con la tabla de retrasos dentro
 resource "azurerm_storage_account" "almacen" {
   name                     = "rodaliestfpau210077" # tiene que ser único en todo Azure
   resource_group_name      = azurerm_resource_group.rodalies.name
@@ -71,7 +65,6 @@ resource "azurerm_storage_table" "retrasos" {
   storage_account_id = azurerm_storage_account.almacen.id
 }
 
-# 3. El sitio donde corren las cajas
 resource "azurerm_container_app_environment" "entorno" {
   name                = "rodalies-entorno"
   resource_group_name = azurerm_resource_group.rodalies.name
@@ -84,7 +77,6 @@ resource "azurerm_container_app_environment" "entorno" {
   }
 }
 
-# 4. La web
 resource "azurerm_container_app" "web" {
   name                         = "rodalies-web"
   resource_group_name          = azurerm_resource_group.rodalies.name
@@ -115,7 +107,6 @@ resource "azurerm_container_app" "web" {
     }
   }
 
-  # La puerta de entrada desde internet
   ingress {
     external_enabled = true
     target_port      = 8000
@@ -126,13 +117,13 @@ resource "azurerm_container_app" "web" {
     }
   }
 
-  # La versión de la caja la cambiará GitHub Actions. Terraform no la toca
+  # La versión de la caja la cambia GitHub Actions. Terraform no la toca
   lifecycle {
     ignore_changes = [template[0].container[0].image]
   }
 }
 
-# 5. El recolector: se enciende, hace una lectura y se apaga
+# El recolector: se enciende, hace una lectura y se apaga
 resource "azurerm_container_app_job" "recolector" {
   name                         = "rodalies-recolector"
   resource_group_name          = azurerm_resource_group.rodalies.name
@@ -144,7 +135,7 @@ resource "azurerm_container_app_job" "recolector" {
   replica_retry_limit        = 0   # si falla no insiste, a los 5 minutos hay otra
 
   schedule_trigger_config {
-    cron_expression = "*/5 * * * *" # cada 5 minutos
+    cron_expression = "*/5 * * * *"
   }
 
   secret {
@@ -169,7 +160,6 @@ resource "azurerm_container_app_job" "recolector" {
         secret_name = "conexion-tabla"
       }
 
-      # Lo que necesita para los avisos al móvil
       env {
         name        = "CANAL_NTFY"
         secret_name = "canal-ntfy"
@@ -190,7 +180,6 @@ resource "azurerm_container_app_job" "recolector" {
   }
 }
 
-# Al acabar, enseña la dirección de la web
 output "direccion_web" {
   value = "https://${azurerm_container_app.web.ingress[0].fqdn}"
 }

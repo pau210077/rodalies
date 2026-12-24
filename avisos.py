@@ -17,7 +17,6 @@ def leer_estado(tabla):
     try:
         return tabla.get_entity("avisos", "R1")
     except ResourceNotFoundError:
-        # La primera vez todavía no hay nada apuntado
         return {
             "PartitionKey": "avisos",
             "RowKey": "R1",

@@ -18,7 +18,7 @@ URL = "https://gtfsrt.renfe.com/trip_updates.json"
 URL_HORARIO = "https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip"
 LINEAS = ["R1", "R2", "R4"]
 MADRID = ZoneInfo("Europe/Madrid")
-DIA = 24 * 60 * 60  # segundos que tiene un día
+DIA = 24 * 60 * 60
 HORAS_HORARIO = 6  # cada cuántas horas vuelvo a bajar el horario
 
 # La dirección y la clave del almacén llegan de fuera, nunca escritas aquí
@@ -112,7 +112,7 @@ def guardar(retrasos):
         # Esta se pisa cada vez: siempre es el último dato
         tabla.upsert_entity({"PartitionKey": "ultimo", "RowKey": linea, **datos})
         print(f"{linea}: {len(minutos)} trenes, retraso medio {media:.1f} min")
-    # Con todo guardado, miro si toca avisar al móvil. Solo de la R1
+    # Los avisos al móvil son solo de la R1
     r1 = retrasos["R1"]
     media_r1 = sum(r1) / len(r1) if r1 else 0
     avisos.revisar(tabla, len(r1), media_r1, datetime.now(MADRID))
@@ -133,7 +133,6 @@ def main():
         # Mejor no guardar nada que guardar algo falso
         raise SystemExit("Cruzan menos de la mitad, no guardo esta lectura")
 
-    # Resto las dos horas, y eso es el retraso
     retrasos = {linea: [] for linea in LINEAS}
     for (viaje, estacion), hora in previstas.items():
         minutos = calcular_retraso(trenes[(viaje, estacion)], hora)

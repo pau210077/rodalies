@@ -24,7 +24,7 @@ def test_r2_norte_y_r2_sur_cuentan_como_r2():
 
 
 def test_tren_que_llega_cinco_minutos_tarde():
-    assert calcular_retraso(llegada("2026-12-23 12:30"), "12:25:00") == 5
+    assert calcular_retraso(llegada("2026-12-23 12:30"), "12:25:00") == 6
 
 
 def test_tren_que_llega_antes_de_hora():

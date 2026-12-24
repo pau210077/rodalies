@@ -12,6 +12,8 @@ from azure.core.exceptions import ResourceNotFoundError
 from azure.data.tables import TableServiceClient
 from azure.storage.blob import BlobServiceClient
 
+import avisos
+
 URL = "https://gtfsrt.renfe.com/trip_updates.json"
 URL_HORARIO = "https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip"
 LINEAS = ["R1", "R2", "R4"]
@@ -110,6 +112,10 @@ def guardar(retrasos):
         # Esta se pisa cada vez: siempre es el último dato
         tabla.upsert_entity({"PartitionKey": "ultimo", "RowKey": linea, **datos})
         print(f"{linea}: {len(minutos)} trenes, retraso medio {media:.1f} min")
+    # Con todo guardado, miro si toca avisar al móvil. Solo de la R1
+    r1 = retrasos["R1"]
+    media_r1 = sum(r1) / len(r1) if r1 else 0
+    avisos.revisar(tabla, len(r1), media_r1, datetime.now(MADRID))
 
 
 def main():

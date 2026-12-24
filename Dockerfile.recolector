@@ -4,7 +4,7 @@ FROM python:3.13-slim
 WORKDIR /app
 # Las piezas para hablar con el almacén de Azure
 RUN pip install --no-cache-dir azure-data-tables==12.7.0 azure-storage-blob==12.31.1
-# Meto mi programa en la caja
-COPY recolector.py .
+# Meto mis programas en la caja
+COPY recolector.py avisos.py ./
 # Lo que hace la caja al encenderse: una lectura y se apaga
 CMD ["python", "-u", "recolector.py"]

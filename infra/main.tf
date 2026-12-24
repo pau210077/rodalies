@@ -20,6 +20,29 @@ provider "azurerm" {
   ]
 }
 
+# El canal de ntfy funciona como una contraseña, así que no se escribe aquí.
+# Está en terraform.tfvars, un archivo que solo existe en mi PC
+variable "canal_ntfy" {
+  type      = string
+  sensitive = true # para que Terraform no lo enseñe en pantalla
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9_-]{20,64}$", var.canal_ntfy))
+    error_message = "El canal solo lleva letras, números y guiones, y tiene entre 20 y 64."
+  }
+}
+
+# Cuándo avisar: más de estos minutos de media, durante estas lecturas seguidas
+variable "limite_minutos" {
+  type    = number
+  default = 15
+}
+
+variable "lecturas_seguidas" {
+  type    = number
+  default = 3
+}
+
 # Datos que uso más de una vez
 locals {
   region = "spaincentral" # centro de datos en Madrid
@@ -129,6 +152,11 @@ resource "azurerm_container_app_job" "recolector" {
     value = local.conexion
   }
 
+  secret {
+    name  = "canal-ntfy"
+    value = var.canal_ntfy
+  }
+
   template {
     container {
       name   = "recolector"
@@ -139,6 +167,20 @@ resource "azurerm_container_app_job" "recolector" {
       env {
         name        = "CONEXION_TABLA"
         secret_name = "conexion-tabla"
+      }
+
+      # Lo que necesita para los avisos al móvil
+      env {
+        name        = "CANAL_NTFY"
+        secret_name = "canal-ntfy"
+      }
+      env {
+        name  = "LIMITE_MINUTOS"
+        value = var.limite_minutos
+      }
+      env {
+        name  = "LECTURAS_SEGUIDAS"
+        value = var.lecturas_seguidas
       }
     }
   }

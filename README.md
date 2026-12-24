@@ -6,9 +6,9 @@ La web está en internet gracias a Azure, la nube de Microsoft. También la teng
 
 [Abrir la web](https://rodalies-web.happygrass-2d356b86.spaincentral.azurecontainerapps.io) (si hace rato que no entra nadie, tarda unos segundos en despertarse)
 
-![La web con el retraso de la R1 y la R2](docs/img/web.png)
+![La web con el retraso de la R1, la R2 y la R4](docs/img/web.png)
 
-*La R1 lleva 8 minutos de retraso medio y la R2, 6. Cada barra negra es una hora del último día.*
+*La R1 lleva 3 minutos de retraso medio; la R2 y la R4, 4. Cada barra negra es una hora del último día.*
 
 ## Qué problema resuelve y por qué lo hice
 

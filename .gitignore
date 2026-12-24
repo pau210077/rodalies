@@ -1,12 +1,18 @@
-# Claves
+# Claves y datos de mi cuenta. Los .example sí se suben, no llevan nada real
 .env
-*.tfstate*
-.terraform/
+.env.*
+!.env.example
 *.tfvars
+*.tfstate*
+*.tfplan
+.terraform/
 
 # El horario de Renfe pesa demasiado para GitHub
 horario/
 horario.zip
 
-# Archivos que Python crea solo
+# Lo que crean Python y el editor
 __pycache__/
+.pytest_cache/
+.venv/
+.vscode/

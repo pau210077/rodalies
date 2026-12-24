@@ -1,0 +1,3 @@
+# Copia este archivo como terraform.tfvars y pon el nombre de tu canal de ntfy.
+# Tiene que ser largo y difícil de adivinar: quien lo sepa puede leer tus avisos.
+canal_ntfy = "tu-canal"

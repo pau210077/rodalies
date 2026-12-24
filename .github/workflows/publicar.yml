@@ -1,0 +1,66 @@
+# Cada vez que subo cambios a main, GitHub prueba el código y publica la web
+name: Publicar
+
+on:
+  push:
+    branches: [main]
+
+# Si subo dos cambios seguidos, el segundo espera a que acabe el primero
+concurrency:
+  group: publicar
+
+env:
+  # Cada versión lleva el nombre del commit, así sé qué código hay en la web
+  WEB: ghcr.io/pau210077/rodalies-web:${{ github.sha }}
+  RECOLECTOR: ghcr.io/pau210077/rodalies-recolector:${{ github.sha }}
+
+jobs:
+  # 1. Las pruebas. Si una falla, se para aquí y la web sigue como estaba
+  pruebas:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install pytest==9.2.0 azure-data-tables==12.7.0 azure-storage-blob==12.31.1
+      - run: python -m pytest
+
+  # 2. Publicar. Solo empieza si las pruebas han ido bien
+  publicar:
+    needs: pruebas
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # leer mi código
+      packages: write # subir las cajas a ghcr.io
+      id-token: write # pedir el permiso temporal para entrar en Azure (OIDC)
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Construir las cajas
+        run: |
+          docker build -t "$WEB" -f Dockerfile.web .
+          docker build -t "$RECOLECTOR" -f Dockerfile.recolector .
+
+      - name: Subirlas a ghcr.io
+        env:
+          CLAVE: ${{ secrets.GITHUB_TOKEN }} # la crea GitHub y caduca al acabar
+        run: |
+          echo "$CLAVE" | docker login ghcr.io -u pau210077 --password-stdin
+          docker push "$WEB"
+          docker push "$RECOLECTOR"
+
+      # Aquí no hay contraseña: solo quién soy y en qué cuenta quiero entrar
+      - name: Entrar en Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Poner las cajas nuevas en Azure
+        run: |
+          az containerapp update -g rodalies-terraform -n rodalies-web --image "$WEB" -o none
+          az containerapp job update -g rodalies-terraform -n rodalies-recolector --image "$RECOLECTOR" -o none

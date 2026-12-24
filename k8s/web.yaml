@@ -1,0 +1,53 @@
+# La web, con tres copias a la vez
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 3  # quiero siempre 3 copias. Si muere una, Kubernetes crea otra
+  selector:
+    matchLabels: {app: web}  # sus copias son las que llevan esta etiqueta
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: rodalies-web:1.0  # la misma caja que en Azure
+          ports:
+            - containerPort: 8000
+          env:
+            - name: CONEXION_TABLA
+              valueFrom:
+                secretKeyRef: {name: almacen, key: conexion}
+          # No le mandes visitas hasta que responda en /salud
+          readinessProbe:
+            httpGet: {path: /salud, port: 8000}
+            initialDelaySeconds: 15
+---
+# Reparte las visitas entre las copias que están vivas
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  selector: {app: web}
+  ports:
+    - port: 80
+      targetPort: 8000
+---
+# La puerta por la que entra el navegador (localhost:8080)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port: {number: 80}

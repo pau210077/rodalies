@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Botón rojo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    body { font: 1.125rem/1.4 "Helvetica Neue", Arial, sans-serif; color: #000; background: #fff;
+           max-width: 44rem; margin: 0 auto; padding: 2rem 1.25rem; }
+    h1 { font-size: 2.25rem; line-height: 1.1; letter-spacing: -.02em; }
+    #resumen { font-size: 1.25rem; margin: .5rem 0 1.5rem; }
+
+    /* Cada copia de la web es una fila */
+    ul { list-style: none; padding: 0; min-height: 15rem; }
+    li { display: flex; justify-content: space-between; gap: 1rem; padding: .75rem 1rem;
+         margin-bottom: .5rem; border: 3px solid #000; }
+    li.viva { background: #35b24a; }
+    li.arrancando { background: #f7a30d; }
+    li.apagándose { background: #fff; border-style: dashed; }
+
+    button { display: block; width: 14rem; height: 14rem; margin: 1.5rem auto; border: 0; border-radius: 50%;
+             font-family: inherit; font-size: 1.5rem; font-weight: bold; color: #fff; background: #b3261e;
+             box-shadow: 0 .75rem 0 #7a1510; cursor: pointer; }
+    button:active { transform: translateY(.5rem); box-shadow: 0 .25rem 0 #7a1510; }
+    button:focus-visible { outline: 4px solid #000; outline-offset: 1rem; }
+    button:disabled { background: #767676; box-shadow: 0 .75rem 0 #555; cursor: default; }
+    #aviso { text-align: center; min-height: 1.5rem; }
+  </style>
+</head>
+<body>
+  <h1>Copias de la web</h1>
+  <p id="resumen">Mirando el clúster...</p>
+  <ul id="copias"></ul>
+  <button id="boton" disabled>Romper<br>una copia</button>
+  <p id="aviso" role="status"></p>
+
+  <script>
+    const ver = id => document.getElementById(id);
+
+    // Pregunta cómo están las copias y las pinta
+    async function mirar() {
+      try {
+        const datos = await (await fetch("/copias")).json();
+        const vivas = datos.copias.filter(copia => copia.estado === "viva").length;
+        ver("resumen").textContent = `Vivas: ${vivas}. La web ${datos.web_abierta ? "sigue abierta" : "no responde"}.`;
+        ver("copias").replaceChildren(...datos.copias.map(copia => {
+          const fila = document.createElement("li");
+          fila.className = copia.estado;
+          fila.innerHTML = "<span></span><strong></strong>";
+          fila.firstChild.textContent = copia.nombre;
+          fila.lastChild.textContent = copia.estado;
+          return fila;
+        }));
+        ver("boton").disabled = vivas === 0;
+      } catch {
+        ver("resumen").textContent = "El panel no puede hablar con el clúster.";
+        ver("boton").disabled = true;
+      }
+      setTimeout(mirar, 1000);  // y otra vez dentro de un segundo
+    }
+
+    ver("boton").onclick = async () => {
+      try {
+        const { borrada } = await (await fetch("/romper", { method: "POST" })).json();
+        ver("aviso").textContent = borrada ? `He borrado ${borrada}` : "No queda ninguna copia viva";
+      } catch {
+        ver("aviso").textContent = "No he podido borrar ninguna copia";
+      }
+    };
+
+    mirar();
+  </script>
+</body>
+</html>

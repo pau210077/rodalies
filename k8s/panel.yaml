@@ -1,0 +1,61 @@
+# El panel del botón rojo. Solo para mi PC: no tiene Ingress a propósito,
+# así que se entra con kubectl port-forward y nadie más puede llegar a él
+
+# El carné del panel
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: panel
+---
+# Lo que deja hacer: ver y borrar pods, y solo en este espacio (default)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ver-y-borrar-pods
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, delete]
+---
+# Le doy ese permiso a ese carné
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: panel
+subjects:
+  - kind: ServiceAccount
+    name: panel
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ver-y-borrar-pods
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: panel
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: panel}
+  template:
+    metadata:
+      labels: {app: panel}
+    spec:
+      serviceAccountName: panel  # entra con su carné
+      containers:
+        - name: panel
+          image: rodalies-panel:1.0
+          ports:
+            - containerPort: 9000
+          readinessProbe:
+            httpGet: {path: /salud, port: 9000}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: panel
+spec:
+  selector: {app: panel}
+  ports:
+    - port: 9000

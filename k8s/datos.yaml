@@ -1,0 +1,73 @@
+# De dónde salen los datos de la web: el almacén y el recolector
+
+# Un trozo de disco, para que los datos sigan aquí si el almacén se reinicia
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: datos
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 1Gi}
+---
+# Azurite: la copia de pruebas del almacén de Azure, igual que en compose.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: azurite
+spec:
+  replicas: 1  # solo uno: dos almacenes no pueden escribir en el mismo disco
+  strategy: {type: Recreate}  # al cambiarlo, apaga el viejo antes de abrir el nuevo
+  selector:
+    matchLabels: {app: azurite}
+  template:
+    metadata:
+      labels: {app: azurite}
+    spec:
+      containers:
+        - name: azurite
+          image: mcr.microsoft.com/azure-storage/azurite:3.35.0
+          args: [azurite, --location, /data, --blobHost, 0.0.0.0, --tableHost, 0.0.0.0, --skipApiVersionCheck]
+          env:
+            - name: AZURITE_ACCOUNTS
+              valueFrom:
+                secretKeyRef: {name: almacen, key: cuentas}
+          volumeMounts:
+            - {name: datos, mountPath: /data}
+      volumes:
+        - name: datos
+          persistentVolumeClaim: {claimName: datos}
+---
+# El nombre con el que la web y el recolector encuentran el almacén
+apiVersion: v1
+kind: Service
+metadata:
+  name: azurite
+spec:
+  selector: {app: azurite}
+  ports:
+    - {name: blobs, port: 10000}
+    - {name: tablas, port: 10002}
+---
+# El recolector: se enciende cada 5 minutos, hace una lectura y se apaga.
+# Sin CANAL_NTFY no manda avisos: esos solo salen desde Azure
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: recolector
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid  # si una lectura va lenta, no empieza otra encima
+  jobTemplate:
+    spec:
+      backoffLimit: 1  # si falla, lo intenta una vez más y espera a la siguiente
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: recolector
+              image: rodalies-recolector:1.0
+              env:
+                - name: CONEXION_TABLA
+                  valueFrom:
+                    secretKeyRef: {name: almacen, key: conexion}
